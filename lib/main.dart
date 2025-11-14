@@ -1,4 +1,28 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
+
+// Estilos y helpers para dar un aspecto más iOS
+const double _kCardRadius = 12.0;
+// Usamos gris claro para las cards para evitar texto/blanco sobre blanco
+final BoxDecoration _kCardDecoration = BoxDecoration(
+  color: CupertinoColors.systemGrey6,
+  borderRadius: BorderRadius.circular(_kCardRadius),
+  boxShadow: const [BoxShadow(color: Color(0x11000000), blurRadius: 8, offset: Offset(0, 2))],
+);
+
+Widget _buildAvatar(String name) {
+  final initials = name.trim().isEmpty
+      ? 'U'
+      : name.trim().split(' ').where((s) => s.isNotEmpty).map((s) => s[0]).take(2).join();
+  return Container(
+    width: 64,
+    height: 64,
+    decoration: BoxDecoration(color: CupertinoColors.systemGrey5, shape: BoxShape.circle),
+    child: Center(
+      child: Text(initials.toUpperCase(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: CupertinoColors.black)),
+    ),
+  );
+}
 
 void main() {
   runApp(const MyApp());
@@ -37,60 +61,38 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Gestor de Tareas - Ejemplo',
+    return CupertinoApp(
+      title: 'Gestor de Tareas - iOS',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.teal,
-        scaffoldBackgroundColor: Colors.white,
-        appBarTheme: const AppBarTheme(centerTitle: true),
-
-        cardColor: Colors.grey[50],
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.teal, 
-            foregroundColor: Colors.white,
-          ),
-        ),
+      theme: const CupertinoThemeData(
+        primaryColor: CupertinoColors.activeBlue,
+        scaffoldBackgroundColor: CupertinoColors.systemBackground,
       ),
-      // Rutas nombradas. Usamos onGenerateRoute para poder recibir argumentos.
       initialRoute: '/',
       onGenerateRoute: (settings) {
         switch (settings.name) {
           case '/':
-            return MaterialPageRoute(builder: (_) => const WelcomePage());
+            return CupertinoPageRoute(builder: (_) => const WelcomePage());
           case '/register':
             final args = settings.arguments as Map<String, String>?;
-            return MaterialPageRoute(
+            return CupertinoPageRoute(
                 builder: (_) => RegisterPage(
                       initialName: args?['name'],
                       initialOccupation: args?['occupation'],
                     ));
           case '/menu':
-            final args = settings.arguments as Map<String, String>?;
-            return MaterialPageRoute(
-                builder: (_) => MenuPage(
-                      name: args?['name'] ?? 'Usuario',
-                      occupation: args?['occupation'] ?? '',
-                    ));
+            return CupertinoPageRoute(builder: (_) => const MenuPage());
           case '/profile':
             final args = settings.arguments as Map<String, String>?;
-            return MaterialPageRoute(
+            return CupertinoPageRoute(
                 builder: (_) => ProfilePage(
-                      name: args?['name'] ?? 'Usuario',
-                      occupation: args?['occupation'] ?? '',
+                      name: args?['name'] ?? AppState.instance.name,
+                      occupation: args?['occupation'] ?? AppState.instance.occupation,
                     ));
           case '/tasks':
-            final args = settings.arguments as Map<String, String>?;
-            return MaterialPageRoute(
-                builder: (_) => TasksPage(
-                      name: args?['name'] ?? 'Usuario',
-                    ));
+            return CupertinoPageRoute(builder: (_) => const TasksPage());
           default:
-            return MaterialPageRoute(
-                builder: (_) => const Scaffold(
-                      body: Center(child: Text('Ruta desconocida')),
-                    ));
+            return CupertinoPageRoute(builder: (_) => const Center(child: Text('Ruta desconocida')));
         }
       },
     );
@@ -103,26 +105,31 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
+    return CupertinoPageScaffold(
+      navigationBar: const CupertinoNavigationBar(middle: Text('Bienvenido')),
+      child: SafeArea(
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Gestor de Tareas',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(color: CupertinoColors.systemGrey5, borderRadius: BorderRadius.circular(24)),
+             child: const Icon(CupertinoIcons.check_mark_circled_solid, size: 72, color: CupertinoColors.activeBlue),
               ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () {
-                  // Al presionar 'Entrar' vamos directamente al menú de elección
-                  // (no redirigimos al perfil/registro por defecto)
-                  Navigator.pushNamed(context, '/menu', arguments: {'name': 'Usuario', 'occupation': ''});
-                },
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  child: Text('Entrar', style: TextStyle(fontSize: 18)),
+              const SizedBox(height: 18),
+              const Text('Gestor de Tareas', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              const Text('Organiza tus tareas fácilmente', style: TextStyle(color: CupertinoColors.systemGrey, fontSize: 14)),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: 220,
+                child: CupertinoButton.filled(
+                  onPressed: () => Navigator.pushNamed(context, '/menu'),
+                  borderRadius: BorderRadius.circular(12),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: const Text('Entrar', style: TextStyle(fontSize: 18)),
                 ),
               ),
             ],
@@ -166,31 +173,51 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Registro de Usuario')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            TextField(
-              controller: _nameCtrl,
-              decoration: const InputDecoration(labelText: 'Nombre'),
-            ),
-            TextField(
-              controller: _occCtrl,
-              decoration: const InputDecoration(labelText: 'Ocupación'),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                // Guardamos el perfil en AppState (persistencia en memoria mientras la app está abierta)
-                AppState.instance.setProfile(_nameCtrl.text.trim().isEmpty ? 'Usuario' : _nameCtrl.text.trim(), _occCtrl.text.trim());
-                // Navegamos al menú (no necesitamos pasar argumentos porque Menu lee AppState)
-                Navigator.pushNamed(context, '/menu');
-              },
-              child: const Text('Continuar'),
-            )
-          ],
+    return CupertinoPageScaffold(
+      navigationBar: const CupertinoNavigationBar(middle: Text('Registro de Usuario')),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: _kCardDecoration,
+                child: Row(
+                  children: [
+                    _buildAvatar(_nameCtrl.text),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          Text('Nuevo usuario', style: TextStyle(fontWeight: FontWeight.w600, color: CupertinoColors.label)),
+                          SizedBox(height: 4),
+                          Text('Ingresa tu nombre y ocupación', style: TextStyle(color: CupertinoColors.secondaryLabel, fontSize: 12)),
+                        ],
+                      ),
+                    )
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              CupertinoTextField(controller: _nameCtrl, placeholder: 'Nombre', padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12), style: const TextStyle(color: CupertinoColors.label)),
+              const SizedBox(height: 12),
+              CupertinoTextField(controller: _occCtrl, placeholder: 'Ocupación', padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12), style: const TextStyle(color: CupertinoColors.label)),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: CupertinoButton.filled(
+                  onPressed: () {
+                    AppState.instance.setProfile(_nameCtrl.text.trim().isEmpty ? 'Usuario' : _nameCtrl.text.trim(), _occCtrl.text.trim());
+                    Navigator.pushNamed(context, '/menu');
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: const Text('Continuar'),
+                ),
+              )
+            ],
+          ),
         ),
       ),
     );
@@ -237,39 +264,29 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Perfil')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Edita tu perfil', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _nameCtrl,
-              decoration: const InputDecoration(labelText: 'Nombre'),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _occCtrl,
-              decoration: const InputDecoration(labelText: 'Ocupación'),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                ElevatedButton(onPressed: _saveProfile, child: const Text('Guardar')),
-                const SizedBox(width: 12),
-                    TextButton(
-                      onPressed: () {
-                        // Cancelar: volver al menú sin cambios
-                        Navigator.pushNamedAndRemoveUntil(context, '/menu', (route) => false);
-                      },
-                      child: const Text('Cancelar'),
-                    )
-              ],
-            )
-          ],
+    return CupertinoPageScaffold(
+      navigationBar: const CupertinoNavigationBar(middle: Text('Perfil')),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Edita tu perfil', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              CupertinoTextField(controller: _nameCtrl, placeholder: 'Nombre'),
+              const SizedBox(height: 8),
+              CupertinoTextField(controller: _occCtrl, placeholder: 'Ocupación'),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  CupertinoButton.filled(onPressed: _saveProfile, child: const Text('Guardar')),
+                  const SizedBox(width: 12),
+                  CupertinoButton(onPressed: () => Navigator.pushNamedAndRemoveUntil(context, '/menu', (route) => false), child: const Text('Cancelar')),
+                ],
+              )
+            ],
+          ),
         ),
       ),
     );
@@ -278,64 +295,99 @@ class _ProfilePageState extends State<ProfilePage> {
 
 /// MenuPage: muestra un menú simple con tres opciones.
 class MenuPage extends StatelessWidget {
-  final String name;
-  final String occupation;
-
-  const MenuPage({super.key, required this.name, required this.occupation});
+  const MenuPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Lista simple que demuestra uso de List (Listas) y Map (Mapas)
     final menuItems = [
       {'title': 'Home', 'route': '/'},
       {'title': 'Profile', 'route': null},
       {'title': 'Tareas', 'route': '/tasks'},
     ];
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('MENÚ')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Hola, ${AppState.instance.name}', style: const TextStyle(fontSize: 20)),
-            if (AppState.instance.occupation.isNotEmpty)
-              Text('Ocupación: ${AppState.instance.occupation}', style: const TextStyle(color: Colors.grey)),
-            const SizedBox(height: 16),
-
-            // ListView dentro de Column: usamos Expanded para que ocupe el espacio restante.
-            Expanded(
-              child: ListView.builder(
-                itemCount: menuItems.length,
-                itemBuilder: (context, index) {
-                  final item = menuItems[index];
-                  return Card(
-                    child: ListTile(
-                      title: Text(item['title'] as String),
+    return CupertinoPageScaffold(
+      navigationBar: CupertinoNavigationBar(
+        middle: const Text('MENÚ'),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          child: const Icon(CupertinoIcons.person_crop_circle_badge_plus),
+          onPressed: () => Navigator.pushNamed(context, '/register'),
+        ),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: _kCardDecoration,
+                child: Row(
+                  children: [
+                    _buildAvatar(AppState.instance.name),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(AppState.instance.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: CupertinoColors.label)),
+                          const SizedBox(height: 4),
+                          Text(AppState.instance.occupation.isEmpty ? 'Sin ocupación' : AppState.instance.occupation, style: const TextStyle(color: CupertinoColors.secondaryLabel)),
+                        ],
+                      ),
+                    ),
+                    CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      child: const Icon(CupertinoIcons.chevron_forward),
+                      onPressed: () => Navigator.pushNamed(context, '/profile', arguments: {'name': AppState.instance.name, 'occupation': AppState.instance.occupation}),
+                    )
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: ListView.separated(
+                  itemCount: menuItems.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final item = menuItems[index];
+                    return GestureDetector(
                       onTap: () {
                         final title = item['title'] as String;
                         final route = item['route'];
                         if (title == 'Profile') {
-                          // Abrir perfil con datos actuales (desde AppState)
                           Navigator.pushNamed(context, '/profile', arguments: {'name': AppState.instance.name, 'occupation': AppState.instance.occupation});
                         } else if (route == '/tasks') {
-                          // Navegamos a /tasks pasando el nombre como argumento
-                          Navigator.pushNamed(context, '/tasks', arguments: {'name': name});
+                          Navigator.pushNamed(context, '/tasks');
                         } else if (route == '/') {
                           Navigator.pushNamedAndRemoveUntil(context, '/', (r) => false);
                         } else {
-                          // Ruta no implementada (ejercicio sencillo)
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                              content: Text('Opción no implementada en este ejemplo')));
+                          showCupertinoDialog(
+                            context: context,
+                            builder: (_) => const CupertinoAlertDialog(
+                              title: Text('Info'),
+                              content: Text('Opción no implementada en este ejemplo'),
+                            ),
+                          );
                         }
                       },
-                    ),
-                  );
-                },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                        margin: EdgeInsets.zero,
+                        decoration: BoxDecoration(color: CupertinoColors.systemGrey6, borderRadius: BorderRadius.circular(10)),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(item['title'] as String, style: const TextStyle(fontSize: 16, color: CupertinoColors.black, fontWeight: FontWeight.w500))),
+                            const Icon(CupertinoIcons.chevron_forward, size: 20, color: CupertinoColors.systemGrey),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -344,9 +396,7 @@ class MenuPage extends StatelessWidget {
 
 /// TasksPage: ejemplo de uso de ListView, ListTile, Cards y filtrado con Dropdown
 class TasksPage extends StatefulWidget {
-  final String name;
-
-  const TasksPage({super.key, required this.name});
+  const TasksPage({super.key});
 
   @override
   State<TasksPage> createState() => _TasksPageState();
@@ -367,131 +417,149 @@ class _TasksPageState extends State<TasksPage> {
   Color _priorityColor(String p) {
     switch (p) {
       case 'Alta':
-        return Colors.red;
+        return CupertinoColors.systemRed;
       case 'Baja':
-        return Colors.green;
+        return CupertinoColors.systemGreen;
       default:
-        return Colors.orange;
+        return CupertinoColors.systemOrange;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Registro de Tareas')),
-      body: Padding(
+    return CupertinoPageScaffold(
+      navigationBar: CupertinoNavigationBar(
+        middle: const Text('Registro de Tareas'),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          child: const Icon(CupertinoIcons.add),
+          onPressed: () => _showTaskFormDialog(context: context),
+        ),
+      ),
+      child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(
           children: [
-            // Fila con Dropdown para seleccionar el filtro
+            // Filtro con CupertinoSegmentedControl
             Row(
               children: [
-                const Text('Filtrar: '),
+                const Text('Filtrar: ', style: TextStyle(color: CupertinoColors.label)),
                 const SizedBox(width: 8),
-                DropdownButton<String>(
-                  value: _filter,
-                  items: const [
-                    DropdownMenuItem(value: 'Todas', child: Text('Todas')),
-                    DropdownMenuItem(value: 'Alta', child: Text('Alta')),
-                    DropdownMenuItem(value: 'Normal', child: Text('Normal')),
-                    DropdownMenuItem(value: 'Baja', child: Text('Baja')),
-                  ],
-                  onChanged: (v) {
-                    setState(() {
-                      _filter = v!;
-                    });
-                  },
+                Expanded(
+                  child: CupertinoSegmentedControl<String>(
+                    groupValue: _filter,
+                    children: const {
+                      'Todas': Padding(padding: EdgeInsets.all(6), child: Text('Todas')),
+                      'Alta': Padding(padding: EdgeInsets.all(6), child: Text('Alta')),
+                      'Normal': Padding(padding: EdgeInsets.all(6), child: Text('Normal')),
+                      'Baja': Padding(padding: EdgeInsets.all(6), child: Text('Baja')),
+                    },
+                    onValueChanged: (v) => setState(() => _filter = v),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 // Mostrar quién está usando la app (desde el registro)
-                Text('Usuario: ${AppState.instance.name}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                Text('Usuario: ${AppState.instance.name}', style: const TextStyle(fontSize: 12, color: CupertinoColors.secondaryLabel)),
               ],
             ),
             const SizedBox(height: 12),
 
-            // ListView que muestra tarjetas (Cards) con ListTile dentro.
-            // ListView.builder es eficiente para listas largas.
             Expanded(
-              child: ListView.builder(
-                itemCount: _filteredTasks.length,
-                itemBuilder: (context, index) {
-                  final task = _filteredTasks[index];
-                  // Encontrar el índice real en la lista original para operaciones
-                  final realIndex = AppState.instance.tasks.indexOf(task);
-                  return Card(
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    child: ListTile(
-                      leading: const Icon(Icons.task_outlined),
-                      title: Text(task['title']),
-                      subtitle: Text(task['desc']),
-                      // Trailing muestra la prioridad con color
-                      trailing: Text(
-                        task['priority'],
-                        style: TextStyle(color: _priorityColor(task['priority'] as String), fontWeight: FontWeight.bold),
-                      ),
+              child: CupertinoScrollbar(
+                thumbVisibility: true,
+                child: ListView.builder(
+                  itemCount: _filteredTasks.length,
+                  itemBuilder: (context, index) {
+                    final task = _filteredTasks[index];
+                    final realIndex = AppState.instance.tasks.indexOf(task);
+                    return GestureDetector(
                       onTap: () {
-                        // Mostrar dialog con opciones: ver detalle, editar o borrar
-                        showDialog(
+                        showCupertinoDialog(
                           context: context,
-                          builder: (ctx) {
-                            return AlertDialog(
-                              title: Text(task['title']),
-                              content: Text('Descripción: ${task['desc']}\nPrioridad: ${task['priority']}'),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx),
-                                  child: const Text('Cerrar'),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(ctx);
-                                    _showTaskFormDialog(context: context, task: task, index: realIndex);
-                                  },
-                                  child: const Text('Editar'),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(ctx);
-                                    // Confirmar eliminación
-                                    showDialog(
-                                      context: context,
-                                      builder: (c2) => AlertDialog(
-                                        title: const Text('Eliminar tarea'),
-                                        content: const Text('¿Estás seguro que deseas eliminar esta tarea?'),
-                                        actions: [
-                                          TextButton(onPressed: () => Navigator.pop(c2), child: const Text('Cancelar')),
-                                          TextButton(
-                                            onPressed: () {
-                                              setState(() {
-                                                AppState.instance.removeTask(realIndex);
-                                              });
-                                              Navigator.pop(c2);
-                                            },
-                                            child: const Text('Eliminar', style: TextStyle(color: Colors.red)),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                  child: const Text('Borrar', style: TextStyle(color: Colors.red)),
-                                ),
-                              ],
-                            );
-                          },
+                          builder: (ctx) => CupertinoAlertDialog(
+                            title: Text(task['title']),
+                            content: Text('Descripción: ${task['desc']}\nPrioridad: ${task['priority']}'),
+                            actions: [
+                              CupertinoDialogAction(child: const Text('Cerrar'), onPressed: () => Navigator.pop(ctx)),
+                              CupertinoDialogAction(
+                                child: const Text('Editar'),
+                                onPressed: () {
+                                  Navigator.pop(ctx);
+                                  _showTaskFormDialog(context: context, task: task, index: realIndex);
+                                },
+                              ),
+                              CupertinoDialogAction(
+                                isDestructiveAction: true,
+                                child: const Text('Eliminar'),
+                                onPressed: () {
+                                  Navigator.pop(ctx);
+                                  showCupertinoDialog(
+                                    context: context,
+                                    builder: (c2) => CupertinoAlertDialog(
+                                      title: const Text('Eliminar tarea'),
+                                      content: const Text('¿Estás seguro que deseas eliminar esta tarea?'),
+                                      actions: [
+                                        CupertinoDialogAction(child: const Text('Cancelar'), onPressed: () => Navigator.pop(c2)),
+                                        CupertinoDialogAction(
+                                          isDestructiveAction: true,
+                                          child: const Text('Eliminar'),
+                                          onPressed: () {
+                                            setState(() {
+                                              AppState.instance.removeTask(realIndex);
+                                            });
+                                            Navigator.pop(c2);
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
                         );
                       },
-                    ),
-                  );
-                },
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                         decoration: BoxDecoration(color: CupertinoColors.systemGrey5, borderRadius: BorderRadius.circular(8)),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                               decoration: BoxDecoration(color: CupertinoColors.systemGrey5, borderRadius: BorderRadius.circular(8)),
+                              child: const Icon(CupertinoIcons.doc_text, size: 22, color: CupertinoColors.activeBlue),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(task['title'], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: CupertinoColors.label)),
+                                  const SizedBox(height: 4),
+                                  Text(task['desc'], style: const TextStyle(fontSize: 13, color: CupertinoColors.secondaryLabel)),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(task['priority'], style: TextStyle(color: _priorityColor(task['priority'] as String), fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 8),
+                                const Icon(CupertinoIcons.chevron_forward, color: CupertinoColors.systemGrey, size: 18),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
             )
           ],
         ),
-      ),
-      // Botón flotante para añadir una nueva tarea
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showTaskFormDialog(context: context),
-        child: const Icon(Icons.add),
       ),
     );
   }
@@ -503,57 +571,50 @@ class _TasksPageState extends State<TasksPage> {
     final descCtrl = TextEditingController(text: task != null ? task['desc'] as String : '');
     String priority = task != null ? (task['priority'] as String) : 'Normal';
 
-    showDialog(
+    showCupertinoDialog(
       context: context,
       builder: (ctx) {
-        return AlertDialog(
-          title: Text(task == null ? 'Nueva tarea' : 'Editar tarea'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+        // Use StatefulBuilder to manage local state (priority) inside the dialog
+        return StatefulBuilder(builder: (context2, setState2) {
+          return CupertinoAlertDialog(
+            title: Text(task == null ? 'Nueva tarea' : 'Editar tarea'),
+            content: Column(
               children: [
-                TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Título')),
-                TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Descripción')),
                 const SizedBox(height: 8),
-                DropdownButton<String>(
-                  value: priority,
-                  items: const [
-                    DropdownMenuItem(value: 'Alta', child: Text('Alta')),
-                    DropdownMenuItem(value: 'Normal', child: Text('Normal')),
-                    DropdownMenuItem(value: 'Baja', child: Text('Baja')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) {
-                      priority = v;
-                      // Necesitamos actualizar el diálogo; usar setState del dialog no es trivial,
-                      // por simplicidad cerramos y reabrimos el diálogo con el nuevo valor.
-                      Navigator.pop(ctx);
-                      _showTaskFormDialog(context: context, task: {'title': titleCtrl.text, 'desc': descCtrl.text, 'priority': priority}, index: index);
-                    }
+                CupertinoTextField(controller: titleCtrl, placeholder: 'Título'),
+                const SizedBox(height: 8),
+                CupertinoTextField(controller: descCtrl, placeholder: 'Descripción'),
+                const SizedBox(height: 12),
+                CupertinoSegmentedControl<String>(
+                  groupValue: priority,
+                  children: const {
+                    'Alta': Padding(padding: EdgeInsets.all(6), child: Text('Alta')),
+                    'Normal': Padding(padding: EdgeInsets.all(6), child: Text('Normal')),
+                    'Baja': Padding(padding: EdgeInsets.all(6), child: Text('Baja')),
                   },
+                  onValueChanged: (v) => setState2(() => priority = v),
                 ),
               ],
             ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-            ElevatedButton(
+            actions: [
+              CupertinoDialogAction(child: const Text('Cancelar'), onPressed: () => Navigator.pop(ctx)),
+              CupertinoDialogAction(
+                child: const Text('Guardar'),
                 onPressed: () {
-                final newTitle = titleCtrl.text.trim().isEmpty ? 'Sin título' : titleCtrl.text.trim();
-                final newDesc = descCtrl.text.trim();
-                setState(() {
+                  final newTitle = titleCtrl.text.trim().isEmpty ? 'Sin título' : titleCtrl.text.trim();
+                  final newDesc = descCtrl.text.trim();
                   if (index != null && index >= 0 && index < AppState.instance.tasks.length) {
                     AppState.instance.updateTask(index, {'title': newTitle, 'desc': newDesc, 'priority': priority});
                   } else {
                     AppState.instance.addTask({'title': newTitle, 'desc': newDesc, 'priority': priority});
                   }
-                });
-                Navigator.pop(ctx);
-              },
-              child: const Text('Guardar'),
-            ),
-          ],
-        );
+                  Navigator.pop(ctx);
+                  setState(() {});
+                },
+              ),
+            ],
+          );
+        });
       },
     );
   }
